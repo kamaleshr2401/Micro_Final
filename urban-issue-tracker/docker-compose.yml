@@ -1,0 +1,104 @@
+version: '3.8'
+ 
+services:
+
+  mysql:
+
+    image: mysql:8.0
+
+    container_name: urban-mysql
+
+    restart: always
+
+    environment:
+
+      MYSQL_ROOT_PASSWORD: root_pass
+
+      MYSQL_DATABASE: urban_issue_db
+
+      MYSQL_USER: urban_user
+
+      MYSQL_PASSWORD: urban_pass
+
+    ports:
+
+      - "3306:3306"
+
+    volumes:
+
+      - mysql_data:/var/lib/mysql
+
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+    networks:
+
+      - urban-net
+
+    healthcheck:
+
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "urban_user", "-purban_pass"]
+
+      interval: 10s
+
+      timeout: 5s
+
+      retries: 5
+ 
+  backend:
+
+    build:
+
+      context: ./backend
+
+      dockerfile: Dockerfile
+
+    container_name: urban-backend
+
+    restart: always
+
+    ports:
+
+      - "8080:8080"
+
+    environment:
+
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/urban_issue_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+
+      SPRING_DATASOURCE_USERNAME: urban_user
+
+      SPRING_DATASOURCE_PASSWORD: urban_pass
+
+      SPRING_MAIL_USERNAME: your-email@gmail.com
+
+      SPRING_MAIL_PASSWORD: your-app-password
+
+      APP_ADMIN_EMAIL: admin@urbanissue.com
+
+      APP_ADMIN_PASSWORD: Admin@1234
+
+    volumes:
+
+      - uploads_data:/app/uploads
+
+    depends_on:
+
+      mysql:
+
+        condition: service_healthy
+
+    networks:
+
+      - urban-net
+ 
+volumes:
+
+  mysql_data:
+
+  uploads_data:
+ 
+networks:
+
+  urban-net:
+
+    driver: bridge
+ 
